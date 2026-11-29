@@ -94,6 +94,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .tvrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 0; }
 .tvlabel { color: var(--muted); font-size: 14px; }
 .tvseen { color: var(--muted); font-size: 12px; margin-top: 6px; }
+.notice { text-align: center; margin: 18px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.notice b { color: var(--text); font-weight: 600; }
 @media (max-width: 640px) {
   .brand { font-size: 20px; }
   .card { padding: 16px; }
