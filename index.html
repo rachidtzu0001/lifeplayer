@@ -36,6 +36,20 @@
         </div>
       </div>
 
+      <!-- État de la télé, affiché dès que la MAC et le code sont complets -->
+      <div id="tv" class="tvcard hidden">
+        <div class="tvrow">
+          <span class="tvlabel">Accès Life Player</span>
+          <span id="tvAccess"></span>
+        </div>
+        <div class="tvrow">
+          <span class="tvlabel">Playlist sur la télé</span>
+          <span id="tvPlaylist"></span>
+        </div>
+        <div id="tvSeen" class="tvseen"></div>
+      </div>
+      <div class="msg" id="tvMsg"></div>
+
       <label>Type de playlist</label>
       <div class="seg" role="tablist">
         <button type="button" data-type="m3u" class="on">Lien M3U</button>
@@ -81,18 +95,90 @@
   });
   $("code").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); });
 
-  document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
-    type = b.dataset.type;
-    document.querySelectorAll(".seg button").forEach((x) => x.classList.toggle("on", x === b));
+  function setType(t) {
+    type = t;
+    document.querySelectorAll(".seg button").forEach((x) => x.classList.toggle("on", x.dataset.type === t));
     $("m3u").classList.toggle("hidden", type !== "m3u");
     $("xtream").classList.toggle("hidden", type !== "xtream");
-  }));
+  }
+  document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => setType(b.dataset.type)));
+
+  // ---- État de la télé : accès et playlist actuelle, dès que MAC + code sont complets
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmtDate = (sec) => new Date(sec * 1000).toLocaleDateString("fr-FR");
+  function hostOf(p) {
+    const raw = p.type === "xtream" ? p.server : p.url;
+    try { return new URL(/^https?:/.test(raw) ? raw : "http://" + raw).host; } catch { return ""; }
+  }
+  function ago(sec) {
+    if (!sec) return "jamais";
+    const m = Math.round((Date.now() / 1000 - sec) / 60);
+    if (m < 2) return "à l'instant";
+    if (m < 60) return `il y a ${m} min`;
+    if (m < 1440) return `il y a ${Math.round(m / 60)} h`;
+    return `il y a ${Math.round(m / 1440)} j`;
+  }
+  let lastLookup = "";
+  async function lookup() {
+    const cfg = window.LIFE_CONFIG || {};
+    const mac = $("mac").value.trim(), code = $("code").value.trim();
+    const key = mac + "|" + code;
+    if (!/^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/.test(mac) || !/^\d{6}$/.test(code)) {
+      $("tv").classList.add("hidden"); $("tvMsg").className = "msg"; lastLookup = ""; return;
+    }
+    if (key === lastLookup || !cfg.url) return;
+    lastLookup = key;
+    try {
+      const res = await fetch(cfg.url.replace(/\/$/, "") + "/rest/v1/rpc/client_device_info", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: cfg.anonKey, Authorization: "Bearer " + cfg.anonKey },
+        body: JSON.stringify({ p_mac: mac, p_code: code }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || "Erreur " + res.status);
+      if (key !== lastLookup) return;
+      showTv(data);
+    } catch (err) {
+      $("tv").classList.add("hidden");
+      const m = $("tvMsg");
+      m.textContent = err.message === "Failed to fetch" ? "Connexion impossible. Vérifiez votre Internet." : err.message;
+      m.className = "msg show err";
+    }
+  }
+  function showTv(d) {
+    $("tvMsg").className = "msg";
+    const access = {
+      active: d.lifetime ? ["À vie", "b-active"] : ["Actif jusqu'au " + fmtDate(d.expires), "b-active"],
+      trial: ["Essai jusqu'au " + fmtDate(d.expires), "b-trial"],
+      expired: ["Expiré : contactez votre revendeur", "b-expired"],
+      blocked: ["Bloqué : contactez votre revendeur", "b-blocked"],
+    }[d.status] || [d.status, "b-pending"];
+    $("tvAccess").innerHTML = `<span class="badge ${access[1]}">${esc(access[0])}</span>`;
+    const p = d.tv_playlist;
+    $("tvPlaylist").innerHTML = p
+      ? `<b>${p.type === "xtream" ? "Codes Xtream" : "Lien M3U"}</b> · ${esc(hostOf(p))}`
+      : '<span style="color:var(--muted)">aucune pour l\'instant</span>';
+    $("tvSeen").textContent = "Télé vue " + ago(d.last_seen) + (p ? "  ·  Formulaire pré-rempli : modifiez puis envoyez." : "");
+    $("tv").classList.remove("hidden");
+    // Pré-remplit le formulaire avec la playlist actuelle (sans écraser une saisie en cours)
+    if (p) {
+      const typing = $("url").value || $("server").value || $("user").value || $("pass").value;
+      if (!typing) {
+        setType(p.type);
+        if (p.type === "m3u") { $("url").value = p.url || ""; $("epg").value = p.epg || ""; }
+        else { $("server").value = p.server || ""; $("user").value = p.user || ""; $("pass").value = p.pass || ""; }
+      }
+    }
+  }
+  $("mac").addEventListener("input", lookup);
+  $("code").addEventListener("input", lookup);
 
   // Le QR code de la télé remplit la MAC et le code (après #, jamais envoyés au site)
   const hash = new URLSearchParams(location.hash.slice(1));
   if (hash.get("mac")) { $("mac").value = hash.get("mac"); $("mac").dispatchEvent(new Event("input")); }
   if (hash.get("code")) $("code").value = hash.get("code").replace(/\D/g, "").slice(0, 6);
   if (hash.get("mac")) history.replaceState(null, "", location.pathname);
+  lookup();
 
   function show(text, ok) {
     const m = $("msg");
@@ -135,7 +221,8 @@
         throw new Error(err.message || "Erreur " + res.status);
       }
       show("✓ Envoyé ! La télé charge la liste dans moins d'une minute (Life Player doit être ouvert).", true);
-      $("url").value = $("epg").value = $("pass").value = "";
+      // Vérifie au bout d'une minute que la télé a bien pris la nouvelle playlist
+      setTimeout(() => { lastLookup = ""; lookup(); }, 70000);
     } catch (err) {
       show(err.message === "Failed to fetch" ? "Connexion impossible. Vérifiez votre Internet." : err.message, false);
     } finally {
