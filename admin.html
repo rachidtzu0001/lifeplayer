@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Life Player · Panel</title>
+  <link rel="icon" href="logo.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <img src="logo.png" alt="">
+    <div class="brand">Life <b>Player</b> <span style="color: var(--muted); font-weight: 600">· Panel</span></div>
+    <div class="spacer"></div>
+    <div id="who" class="who hidden"></div>
+    <button id="logout" class="ghost small hidden">Se déconnecter</button>
+  </header>
+
+  <!-- Connexion -->
+  <div id="login" class="card narrow hidden" style="margin: 40px auto">
+    <h1 id="loginTitle">Connexion</h1>
+    <p class="help" id="loginHelp">Espace admin et revendeurs.</p>
+    <form id="loginForm">
+      <label for="email">E-mail</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">Mot de passe</label>
+      <input id="password" type="password" autocomplete="current-password" minlength="8" required>
+      <div class="row" style="margin-top: 20px">
+        <button class="primary" type="submit" id="loginBtn">Se connecter</button>
+      </div>
+      <p class="help" style="margin-top: 14px">
+        <a href="#" id="toggleSignup">Pas encore de compte ? Créer un compte revendeur</a>
+      </p>
+      <div class="msg" id="loginMsg"></div>
+    </form>
+  </div>
+
+  <!-- En attente / désactivé -->
+  <div id="waiting" class="card narrow hidden" style="margin: 40px auto; text-align: center">
+    <h1>Compte en attente</h1>
+    <p class="help" id="waitingText">L'administrateur doit valider votre compte revendeur.</p>
+  </div>
+
+  <!-- Panel -->
+  <div id="app" class="hidden">
+    <div class="stats" id="stats"></div>
+    <div class="tabs" id="tabs">
+      <button data-tab="devices" class="on">Appareils</button>
+      <button data-tab="activate">Activer une télé</button>
+      <button data-tab="resellers" class="admin-only">Revendeurs</button>
+      <button data-tab="history">Historique</button>
+      <button data-tab="settings" class="admin-only">Réglages</button>
+    </div>
+
+    <section id="tab-devices" class="card">
+      <div class="row" style="margin-bottom: 14px">
+        <input id="search" placeholder="Rechercher une MAC, une note…" style="flex: 3 1 260px">
+        <select id="filter" style="flex: 1 1 160px">
+          <option value="">Tous les statuts</option>
+          <option value="active">Actifs</option>
+          <option value="trial">En essai</option>
+          <option value="expired">Expirés</option>
+          <option value="blocked">Bloqués</option>
+        </select>
+        <button class="ghost" id="reload" style="flex: 0 0 auto">⟳ Actualiser</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>MAC</th><th>Statut</th><th>Expire</th><th>Vu</th><th>Playlist</th><th class="admin-only">Revendeur</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="devices"></tbody>
+        </table>
+      </div>
+      <div id="devicesEmpty" class="empty hidden">Aucune télé pour l'instant. Elles apparaissent dès que Life Player est ouvert, ou quand vous en activez une.</div>
+    </section>
+
+    <section id="tab-activate" class="card hidden" style="max-width: 560px">
+      <h2>Activer une télé</h2>
+      <p class="help">La MAC est affichée sur l'accueil de Life Player. Une télé déjà activée est prolongée.</p>
+      <form id="activateForm">
+        <label for="actMac">Adresse MAC</label>
+        <input id="actMac" class="mono mac" placeholder="AA:BB:CC:DD:EE:FF" maxlength="17" required>
+        <label>Formule</label>
+        <div class="seg" id="planSeg">
+          <button type="button" data-plan="year" class="on">1 an</button>
+          <button type="button" data-plan="lifetime">À vie</button>
+        </div>
+        <p class="help" id="costHelp" style="margin-top: 10px"></p>
+        <button class="primary" type="submit">Activer</button>
+        <div class="msg" id="actMsg"></div>
+      </form>
+    </section>
+
+    <section id="tab-resellers" class="card hidden">
+      <h2>Revendeurs</h2>
+      <p class="help">Un revendeur crée son compte depuis cette page, puis vous le validez et lui donnez des crédits.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>E-mail</th><th>Rôle</th><th>Crédits</th><th>Télés</th><th>Créé le</th><th>Actions</th></tr></thead>
+          <tbody id="resellers"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-history" class="card hidden">
+      <h2>Historique des activations</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>MAC</th><th>Formule</th><th>Crédits</th><th>Par</th></tr></thead>
+          <tbody id="history"></tbody>
+        </table>
+      </div>
+      <div id="historyEmpty" class="empty hidden">Aucune activation pour l'instant.</div>
+    </section>
+
+    <section id="tab-settings" class="card hidden" style="max-width: 560px">
+      <h2>Réglages</h2>
+      <form id="settingsForm">
+        <label for="trialDays">Jours d'essai gratuits pour une nouvelle télé</label>
+        <input id="trialDays" type="number" min="0" max="365">
+        <div class="row">
+          <div><label for="cYear">Crédits pour 1 an</label><input id="cYear" type="number" min="0"></div>
+          <div><label for="cLife">Crédits pour un accès à vie</label><input id="cLife" type="number" min="0"></div>
+        </div>
+        <div style="margin-top: 18px"><button class="primary" type="submit">Enregistrer</button></div>
+        <div class="msg" id="setMsg"></div>
+      </form>
+    </section>
+  </div>
+</div>
+
+<!-- Fenêtre playlist -->
+<dialog id="plDialog">
+  <h2>Playlist de <span id="plMac" class="mono"></span></h2>
+  <div class="seg" id="plSeg">
+    <button type="button" data-type="m3u" class="on">Lien M3U</button>
+    <button type="button" data-type="xtream">Codes Xtream</button>
+  </div>
+  <div id="plM3u">
+    <label for="plUrl">Lien M3U</label><input id="plUrl">
+    <label for="plEpg">Guide TV (facultatif)</label><input id="plEpg">
+  </div>
+  <div id="plXtream" class="hidden">
+    <label for="plServer">Serveur</label><input id="plServer" placeholder="http://exemple.com:8080">
+    <div class="row">
+      <div><label for="plUser">Identifiant</label><input id="plUser"></div>
+      <div><label for="plPass">Mot de passe</label><input id="plPass"></div>
+    </div>
+  </div>
+  <div class="row" style="margin-top: 18px">
+    <button class="primary" id="plSave">Envoyer à la télé</button>
+    <button class="danger" id="plClear">Retirer</button>
+    <button class="ghost" id="plClose">Fermer</button>
+  </div>
+  <div class="msg" id="plMsg"></div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const cfg = window.LIFE_CONFIG || {};
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtDate = (d) => d ? new Date(d).toLocaleDateString("fr-FR") : "—";
+const fmtAgo = (d) => {
+  if (!d) return "jamais";
+  const m = Math.round((Date.now() - new Date(d)) / 60000);
+  if (m < 2) return "à l'instant";
+  if (m < 60) return `il y a ${m} min`;
+  if (m < 1440) return `il y a ${Math.round(m / 60)} h`;
+  return `il y a ${Math.round(m / 1440)} j`;
+};
+function msg(id, text, ok) { const m = $(id); m.textContent = text; m.className = "msg show " + (ok ? "ok" : "err"); }
+function macInput(el) {
+  el.addEventListener("input", () => {
+    const hex = el.value.toUpperCase().replace(/[^0-9A-F]/g, "").slice(0, 12);
+    el.value = hex.match(/.{1,2}/g)?.join(":") ?? "";
+  });
+}
+
+if (!cfg.url || !cfg.anonKey) {
+  document.body.innerHTML = '<div class="wrap narrow"><div class="card" style="margin-top:40px"><h1>Panel non configuré</h1><p class="help">Renseignez l\'adresse et la clé publique Supabase dans config.js.</p></div></div>';
+  throw new Error("config manquante");
+}
+const sb = supabase.createClient(cfg.url, cfg.anonKey);
+
+let me = null, settings = null, devices = [], profiles = {}, signup = false, plan = "year";
+
+function deviceStatus(d) {
+  const now = Date.now();
+  if (d.blocked) return "blocked";
+  if (d.lifetime) return "active";
+  if (d.expires_at && new Date(d.expires_at) > now) return "active";
+  if (new Date(d.trial_ends) > now) return "trial";
+  return "expired";
+}
+const STATUS = { active: "Actif", trial: "Essai", expired: "Expiré", blocked: "Bloqué" };
+const ROLE = { admin: "Admin", reseller: "Revendeur", pending: "En attente", disabled: "Désactivé" };
+
+// ------------------------------------------------------------ Connexion
+$("toggleSignup").addEventListener("click", (e) => {
+  e.preventDefault();
+  signup = !signup;
+  $("loginTitle").textContent = signup ? "Créer un compte" : "Connexion";
+  $("loginBtn").textContent = signup ? "Créer mon compte" : "Se connecter";
+  $("toggleSignup").textContent = signup ? "J'ai déjà un compte : me connecter" : "Pas encore de compte ? Créer un compte revendeur";
+  $("loginHelp").textContent = signup
+    ? "Le tout premier compte créé devient l'administrateur. Les suivants sont des revendeurs à valider."
+    : "Espace admin et revendeurs.";
+  $("password").autocomplete = signup ? "new-password" : "current-password";
+});
+
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = $("email").value.trim(), password = $("password").value;
+  $("loginBtn").disabled = true;
+  try {
+    if (signup) {
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) throw error;
+      if (!data.session) return msg("loginMsg", "Compte créé. Confirmez votre adresse avec le lien reçu par e-mail, puis connectez-vous.", true);
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+    }
+    await start();
+  } catch (err) {
+    const t = err.message || String(err);
+    msg("loginMsg", /Invalid login/i.test(t) ? "E-mail ou mot de passe incorrect." : /not confirmed/i.test(t) ? "Adresse e-mail pas encore confirmée : ouvrez le lien reçu par e-mail." : t, false);
+  } finally {
+    $("loginBtn").disabled = false;
+  }
+});
+
+$("logout").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
+
+// ------------------------------------------------------------ Démarrage
+async function start() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { $("login").classList.remove("hidden"); return; }
+  $("login").classList.add("hidden");
+  const { data: prof, error } = await sb.from("profiles").select("*").eq("id", session.user.id).single();
+  if (error || !prof) { msg("loginMsg", "Profil introuvable. Le script SQL a-t-il bien été lancé ?", false); $("login").classList.remove("hidden"); return; }
+  me = prof;
+  $("who").innerHTML = `<b>${esc(me.email)}</b> · ${ROLE[me.role]}` + (me.role === "reseller" ? ` · <b style="color:var(--accent)">${me.credits}</b> crédit${me.credits > 1 ? "s" : ""}` : "");
+  $("who").classList.remove("hidden");
+  $("logout").classList.remove("hidden");
+  if (me.role === "pending" || me.role === "disabled") {
+    $("waitingText").textContent = me.role === "pending"
+      ? "L'administrateur doit valider votre compte revendeur. Revenez plus tard."
+      : "Ce compte a été désactivé par l'administrateur.";
+    $("waiting").classList.remove("hidden");
+    return;
+  }
+  document.querySelectorAll(".admin-only").forEach((el) => el.classList.toggle("hidden", me.role !== "admin"));
+  $("app").classList.remove("hidden");
+  const { data: s } = await sb.from("settings").select("*").single();
+  settings = s;
+  updateCost();
+  await loadDevices();
+}
+
+// ------------------------------------------------------------ Onglets
+document.querySelectorAll("#tabs button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
+  document.querySelectorAll("section[id^=tab-]").forEach((s) => s.classList.toggle("hidden", s.id !== "tab-" + b.dataset.tab));
+  if (b.dataset.tab === "resellers") loadResellers();
+  if (b.dataset.tab === "history") loadHistory();
+  if (b.dataset.tab === "settings") fillSettings();
+}));
+
+// ------------------------------------------------------------ Appareils
+async function loadProfiles() {
+  if (me.role !== "admin") return;
+  const { data } = await sb.from("profiles").select("*").order("created_at");
+  profiles = Object.fromEntries((data || []).map((p) => [p.id, p]));
+}
+
+async function loadDevices() {
+  await loadProfiles();
+  const { data, error } = await sb.from("devices").select("*").order("last_seen", { ascending: false, nullsFirst: false });
+  if (error) return alert(error.message);
+  devices = data || [];
+  const count = (s) => devices.filter((d) => deviceStatus(d) === s).length;
+  $("stats").innerHTML = [
+    [devices.length, "Télés"], [count("active"), "Actives"], [count("trial"), "En essai"], [count("expired") + count("blocked"), "Expirées / bloquées"],
+    ...(me.role === "reseller" ? [[me.credits, "Mes crédits"]] : []),
+  ].map(([n, l]) => `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join("");
+  renderDevices();
+}
+
+function playlistLabel(p) {
+  if (!p) return '<span style="color:var(--muted)">—</span>';
+  try {
+    const raw = p.type === "xtream" ? p.server : p.url;
+    return esc((p.type === "xtream" ? "Xtream · " : "M3U · ") + new URL(/^https?:/.test(raw) ? raw : "http://" + raw).host);
+  } catch { return p.type === "xtream" ? "Xtream" : "M3U"; }
+}
+
+function renderDevices() {
+  const q = $("search").value.trim().toLowerCase();
+  const f = $("filter").value;
+  const list = devices.filter((d) => (!f || deviceStatus(d) === f) &&
+    (!q || d.mac.toLowerCase().includes(q) || (d.note || "").toLowerCase().includes(q)));
+  $("devicesEmpty").classList.toggle("hidden", list.length > 0);
+  $("devices").innerHTML = list.map((d) => {
+    const st = deviceStatus(d);
+    const exp = d.lifetime ? "À vie" : fmtDate(d.expires_at && new Date(d.expires_at) > new Date(d.trial_ends) ? d.expires_at : d.trial_ends);
+    const owner = profiles[d.owner]?.email || (d.owner ? "?" : "—");
+    return `<tr data-mac="${esc(d.mac)}">
+      <td><span class="mono">${esc(d.mac)}</span>${d.note ? `<div style="color:var(--muted);font-size:12px">${esc(d.note)}</div>` : ""}</td>
+      <td><span class="badge b-${st}">${STATUS[st]}</span></td>
+      <td>${exp}</td>
+      <td title="${esc(d.app_version || "")}">${fmtAgo(d.last_seen)}</td>
+      <td>${playlistLabel(d.playlist)}</td>
+      <td class="admin-only ${me.role === "admin" ? "" : "hidden"}">${esc(owner)}</td>
+      <td><div class="actions">
+        <button class="small primary" data-act="year">+1 an</button>
+        <button class="small" data-act="lifetime">À vie</button>
+        <button class="small" data-act="playlist">Playlist</button>
+        <button class="small" data-act="note">Note</button>
+        <button class="small ${d.blocked ? "" : "danger"}" data-act="block">${d.blocked ? "Débloquer" : "Bloquer"}</button>
+        <button class="small ghost" data-act="code" title="À utiliser si la télé a été réinitialisée">Code</button>
+        ${me.role === "admin" ? '<button class="small ghost" data-act="delete">Suppr.</button>' : ""}
+      </div></td></tr>`;
+  }).join("");
+}
+$("search").addEventListener("input", renderDevices);
+$("filter").addEventListener("change", renderDevices);
+$("reload").addEventListener("click", loadDevices);
+
+async function rpc(name, args) {
+  const { data, error } = await sb.rpc(name, args);
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+async function refreshMe() {
+  const { data } = await sb.from("profiles").select("*").eq("id", me.id).single();
+  if (data) { me = data; $("who").innerHTML = `<b>${esc(me.email)}</b> · ${ROLE[me.role]}` + (me.role === "reseller" ? ` · <b style="color:var(--accent)">${me.credits}</b> crédit${me.credits > 1 ? "s" : ""}` : ""); updateCost(); }
+}
+
+$("devices").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-act]");
+  if (!btn) return;
+  const mac = btn.closest("tr").dataset.mac;
+  const d = devices.find((x) => x.mac === mac);
+  try {
+    switch (btn.dataset.act) {
+      case "year":
+      case "lifetime": {
+        const label = btn.dataset.act === "year" ? "1 an" : "à vie";
+        const cost = me.role === "admin" ? 0 : (btn.dataset.act === "year" ? settings.credits_year : settings.credits_lifetime);
+        if (!confirm(`Activer ${mac} ${label}${cost ? ` pour ${cost} crédit${cost > 1 ? "s" : ""}` : ""} ?`)) return;
+        await rpc("panel_activate", { p_mac: mac, p_plan: btn.dataset.act });
+        await refreshMe();
+        break;
+      }
+      case "block":
+        if (!confirm(d.blocked ? `Débloquer ${mac} ?` : `Bloquer ${mac} ? La télé affichera « Accès bloqué ».`)) return;
+        await rpc("panel_set_blocked", { p_mac: mac, p_blocked: !d.blocked });
+        break;
+      case "note": {
+        const note = prompt("Note (nom du client, chambre…)", d.note || "");
+        if (note === null) return;
+        await rpc("panel_set_note", { p_mac: mac, p_note: note });
+        break;
+      }
+      case "code":
+        if (!confirm(`Réinitialiser le code de ${mac} ?\nÀ faire seulement si la télé affiche « code refusé » après une réinitialisation.`)) return;
+        await rpc("panel_reset_code", { p_mac: mac });
+        break;
+      case "delete":
+        if (!confirm(`Supprimer ${mac} ? Son activation et sa playlist seront perdues. Action définitive.`)) return;
+        await rpc("panel_delete_device", { p_mac: mac });
+        break;
+      case "playlist":
+        return openPlaylist(d);
+    }
+    await loadDevices();
+  } catch (err) { alert(err.message); }
+});
+
+// ------------------------------------------------------------ Playlist
+let plType = "m3u", plDevice = null;
+function setPlType(t) {
+  plType = t;
+  document.querySelectorAll("#plSeg button").forEach((x) => x.classList.toggle("on", x.dataset.type === t));
+  $("plM3u").classList.toggle("hidden", t !== "m3u");
+  $("plXtream").classList.toggle("hidden", t !== "xtream");
+}
+document.querySelectorAll("#plSeg button").forEach((b) => b.addEventListener("click", () => setPlType(b.dataset.type)));
+function openPlaylist(d) {
+  plDevice = d;
+  const p = d.playlist || {};
+  $("plMac").textContent = d.mac;
+  setPlType(p.type || "m3u");
+  $("plUrl").value = p.url || ""; $("plEpg").value = p.epg || "";
+  $("plServer").value = p.server || ""; $("plUser").value = p.user || ""; $("plPass").value = p.pass || "";
+  $("plMsg").className = "msg";
+  $("plDialog").showModal();
+}
+$("plClose").addEventListener("click", () => $("plDialog").close());
+$("plSave").addEventListener("click", async () => {
+  let p;
+  if (plType === "m3u") p = { type: "m3u", url: $("plUrl").value.trim(), epg: $("plEpg").value.trim() || null };
+  else {
+    let server = $("plServer").value.trim();
+    if (server && !/^https?:\/\//i.test(server)) server = "http://" + server;
+    p = { type: "xtream", server, user: $("plUser").value.trim(), pass: $("plPass").value.trim() };
+  }
+  try {
+    await rpc("panel_set_playlist", { p_mac: plDevice.mac, p_playlist: p });
+    msg("plMsg", "Envoyé. La télé la charge dans moins d'une minute.", true);
+    loadDevices();
+  } catch (err) { msg("plMsg", err.message, false); }
+});
+$("plClear").addEventListener("click", async () => {
+  if (!confirm("Retirer la playlist enregistrée pour cette télé ? (la télé garde celle déjà chargée)")) return;
+  try { await rpc("panel_set_playlist", { p_mac: plDevice.mac, p_playlist: null }); $("plDialog").close(); loadDevices(); }
+  catch (err) { msg("plMsg", err.message, false); }
+});
+
+// ------------------------------------------------------------ Activer
+macInput($("actMac"));
+document.querySelectorAll("#planSeg button").forEach((b) => b.addEventListener("click", () => {
+  plan = b.dataset.plan;
+  document.querySelectorAll("#planSeg button").forEach((x) => x.classList.toggle("on", x === b));
+  updateCost();
+}));
+function updateCost() {
+  if (!settings || !me) return;
+  const cost = plan === "year" ? settings.credits_year : settings.credits_lifetime;
+  $("costHelp").textContent = me.role === "admin"
+    ? "Admin : activation gratuite."
+    : `Coût : ${cost} crédit${cost > 1 ? "s" : ""} · il vous en reste ${me.credits}.`;
+}
+$("activateForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const mac = $("actMac").value.trim();
+  if (!/^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/.test(mac)) return msg("actMsg", "MAC incomplète (12 caractères).", false);
+  try {
+    const st = await rpc("panel_activate", { p_mac: mac, p_plan: plan });
+    const until = st.lifetime ? "à vie" : "jusqu'au " + new Date(st.expires * 1000).toLocaleDateString("fr-FR");
+    msg("actMsg", `✓ ${mac} activée ${until}. La télé le voit dans moins d'une minute.`, true);
+    $("actMac").value = "";
+    await refreshMe();
+    loadDevices();
+  } catch (err) { msg("actMsg", err.message, false); }
+});
+
+// ------------------------------------------------------------ Revendeurs
+async function loadResellers() {
+  await loadProfiles();
+  const owned = {};
+  devices.forEach((d) => { if (d.owner) owned[d.owner] = (owned[d.owner] || 0) + 1; });
+  const list = Object.values(profiles);
+  $("resellers").innerHTML = list.map((p) => `<tr data-id="${p.id}">
+    <td>${esc(p.email)}</td>
+    <td><span class="badge b-${p.role}">${ROLE[p.role]}</span></td>
+    <td><b>${p.role === "admin" ? "∞" : p.credits}</b></td>
+    <td>${owned[p.id] || 0}</td>
+    <td>${fmtDate(p.created_at)}</td>
+    <td>${p.id === me.id ? '<span style="color:var(--muted)">Vous</span>' : `<div class="actions">
+      ${p.role !== "reseller" ? '<button class="small primary" data-act="approve">Valider</button>' : ""}
+      <button class="small" data-act="credits">+ Crédits</button>
+      <button class="small" data-act="remove">− Crédits</button>
+      ${p.role !== "disabled" ? '<button class="small danger" data-act="disable">Désactiver</button>' : ""}
+    </div>`}</td></tr>`).join("");
+}
+$("resellers").addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-act]");
+  if (!btn) return;
+  const p = profiles[btn.closest("tr").dataset.id];
+  try {
+    if (btn.dataset.act === "approve") await rpc("panel_update_reseller", { p_id: p.id, p_role: "reseller", p_add_credits: 0 });
+    if (btn.dataset.act === "disable") {
+      if (!confirm(`Désactiver ${p.email} ? Il ne pourra plus se connecter au panel.`)) return;
+      await rpc("panel_update_reseller", { p_id: p.id, p_role: "disabled", p_add_credits: 0 });
+    }
+    if (btn.dataset.act === "credits" || btn.dataset.act === "remove") {
+      const n = parseInt(prompt(btn.dataset.act === "credits" ? "Combien de crédits ajouter ?" : "Combien de crédits retirer ?", "10"), 10);
+      if (!n || n < 0) return;
+      await rpc("panel_update_reseller", { p_id: p.id, p_role: p.role === "admin" ? "reseller" : p.role, p_add_credits: btn.dataset.act === "credits" ? n : -n });
+    }
+    loadResellers();
+  } catch (err) { alert(err.message); }
+});
+
+// ------------------------------------------------------------ Historique
+async function loadHistory() {
+  await loadProfiles();
+  const { data } = await sb.from("activations").select("*").order("at", { ascending: false }).limit(300);
+  const list = data || [];
+  $("historyEmpty").classList.toggle("hidden", list.length > 0);
+  $("history").innerHTML = list.map((a) => `<tr>
+    <td>${new Date(a.at).toLocaleString("fr-FR")}</td>
+    <td class="mono">${esc(a.mac)}</td>
+    <td>${a.plan === "year" ? "1 an" : "À vie"}</td>
+    <td>${a.credits}</td>
+    <td>${esc(profiles[a.by_user]?.email || (a.by_user === me.id ? me.email : "—"))}</td></tr>`).join("");
+}
+
+// ------------------------------------------------------------ Réglages
+function fillSettings() {
+  $("trialDays").value = settings.trial_days;
+  $("cYear").value = settings.credits_year;
+  $("cLife").value = settings.credits_lifetime;
+}
+$("settingsForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await rpc("panel_update_settings", {
+      p_trial_days: +$("trialDays").value, p_credits_year: +$("cYear").value, p_credits_lifetime: +$("cLife").value,
+    });
+    const { data } = await sb.from("settings").select("*").single();
+    settings = data;
+    updateCost();
+    msg("setMsg", "Enregistré.", true);
+  } catch (err) { msg("setMsg", err.message, false); }
+});
+
+start();
+</script>
+</body>
+</html>

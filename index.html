@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Life Player · Ma playlist</title>
+  <link rel="icon" href="logo.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap narrow">
+  <header class="top">
+    <img src="logo.png" alt="">
+    <div class="brand">Life <b>Player</b></div>
+    <div class="spacer"></div>
+    <a href="admin.html" class="who">Espace revendeur</a>
+  </header>
+
+  <div class="card">
+    <h1>Envoyer ma playlist</h1>
+    <p class="help">Votre télé reçoit la liste toute seule, en quelques secondes, même si vous n'êtes pas chez vous.</p>
+    <ol class="steps">
+      <li>Ouvrez <b>Life Player</b> sur la télé : la <b>MAC</b> et le <b>code appareil</b> sont affichés sur l'accueil.</li>
+      <li>Recopiez-les ci-dessous, puis collez votre lien ou vos codes.</li>
+    </ol>
+
+    <form id="form" autocomplete="off">
+      <div class="row">
+        <div>
+          <label for="mac">Adresse MAC</label>
+          <input id="mac" class="mono" placeholder="AA:BB:CC:DD:EE:FF" maxlength="17" required>
+        </div>
+        <div style="flex: 0 1 170px">
+          <label for="code">Code appareil</label>
+          <input id="code" class="mono" placeholder="123456" inputmode="numeric" maxlength="6" required>
+        </div>
+      </div>
+
+      <label>Type de playlist</label>
+      <div class="seg" role="tablist">
+        <button type="button" data-type="m3u" class="on">Lien M3U</button>
+        <button type="button" data-type="xtream">Codes Xtream</button>
+      </div>
+
+      <div id="m3u">
+        <label for="url">Lien M3U</label>
+        <input id="url" placeholder="http://exemple.com/get.php?username=…&password=…">
+        <label for="epg">Lien du guide TV (facultatif)</label>
+        <input id="epg" placeholder="http://exemple.com/xmltv.php">
+      </div>
+      <div id="xtream" class="hidden">
+        <label for="server">Serveur</label>
+        <input id="server" placeholder="http://exemple.com:8080">
+        <div class="row">
+          <div><label for="user">Identifiant</label><input id="user"></div>
+          <div><label for="pass">Mot de passe</label><input id="pass" type="password"></div>
+        </div>
+      </div>
+
+      <div style="margin-top: 20px">
+        <button class="primary" type="submit" id="send" style="width: 100%">Envoyer à ma télé</button>
+      </div>
+      <div class="msg" id="msg"></div>
+    </form>
+  </div>
+
+  <p class="help" style="text-align: center; margin-top: 18px; font-size: 13px">
+    Life Player est un lecteur : il ne fournit aucune chaîne. Utilisez la playlist de votre fournisseur.
+  </p>
+</div>
+
+<script src="config.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let type = "m3u";
+
+  // MAC tapée librement → « AA:BB:CC:DD:EE:FF »
+  $("mac").addEventListener("input", (e) => {
+    const hex = e.target.value.toUpperCase().replace(/[^0-9A-F]/g, "").slice(0, 12);
+    e.target.value = hex.match(/.{1,2}/g)?.join(":") ?? "";
+  });
+  $("code").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); });
+
+  document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+    type = b.dataset.type;
+    document.querySelectorAll(".seg button").forEach((x) => x.classList.toggle("on", x === b));
+    $("m3u").classList.toggle("hidden", type !== "m3u");
+    $("xtream").classList.toggle("hidden", type !== "xtream");
+  }));
+
+  // Le QR code de la télé remplit la MAC et le code (après #, jamais envoyés au site)
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.get("mac")) { $("mac").value = hash.get("mac"); $("mac").dispatchEvent(new Event("input")); }
+  if (hash.get("code")) $("code").value = hash.get("code").replace(/\D/g, "").slice(0, 6);
+  if (hash.get("mac")) history.replaceState(null, "", location.pathname);
+
+  function show(text, ok) {
+    const m = $("msg");
+    m.textContent = text;
+    m.className = "msg show " + (ok ? "ok" : "err");
+  }
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const cfg = window.LIFE_CONFIG || {};
+    if (!cfg.url || !cfg.anonKey) return show("Le site n'est pas encore configuré (config.js).", false);
+    const mac = $("mac").value.trim();
+    const code = $("code").value.trim();
+    if (!/^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/.test(mac)) return show("Adresse MAC incomplète : 12 caractères, comme sur la télé.", false);
+    if (!/^\d{6}$/.test(code)) return show("Le code appareil fait 6 chiffres.", false);
+
+    let playlist;
+    if (type === "m3u") {
+      const url = $("url").value.trim();
+      if (!/^https?:\/\//i.test(url)) return show("Collez un lien qui commence par http:// ou https://", false);
+      playlist = { type: "m3u", url, epg: $("epg").value.trim() || null };
+    } else {
+      let server = $("server").value.trim();
+      if (server && !/^https?:\/\//i.test(server)) server = "http://" + server;
+      const user = $("user").value.trim(), pass = $("pass").value.trim();
+      if (!server || !user || !pass) return show("Remplissez le serveur, l'identifiant et le mot de passe.", false);
+      playlist = { type: "xtream", server, user, pass };
+    }
+
+    $("send").disabled = true;
+    $("send").textContent = "Envoi…";
+    try {
+      const res = await fetch(cfg.url.replace(/\/$/, "") + "/rest/v1/rpc/client_send_playlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: cfg.anonKey, Authorization: "Bearer " + cfg.anonKey },
+        body: JSON.stringify({ p_mac: mac, p_code: code, p_playlist: playlist }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || "Erreur " + res.status);
+      }
+      show("✓ Envoyé ! La télé charge la liste dans moins d'une minute (Life Player doit être ouvert).", true);
+      $("url").value = $("epg").value = $("pass").value = "";
+    } catch (err) {
+      show(err.message === "Failed to fetch" ? "Connexion impossible. Vérifiez votre Internet." : err.message, false);
+    } finally {
+      $("send").disabled = false;
+      $("send").textContent = "Envoyer à ma télé";
+    }
+  });
+</script>
+</body>
+</html>
