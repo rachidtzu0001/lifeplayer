@@ -94,6 +94,22 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .tvrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 4px 0; }
 .tvlabel { color: var(--muted); font-size: 14px; }
 .tvseen { color: var(--muted); font-size: 12px; margin-top: 6px; }
+/* Sélecteur de langue FR / EN */
+.lang { display: inline-flex; background: #120a1d; border: 1px solid #3a2858; border-radius: 10px; padding: 3px; gap: 2px; }
+.lang button { background: transparent; border: 0; color: var(--muted); padding: 5px 10px; font-size: 13px; border-radius: 7px; }
+.lang button.on { background: var(--accent); color: var(--on-accent); }
+
+/* Page de connexion du panel : formulaire + fonctionnement */
+.login-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; max-width: 920px; margin: 28px auto 0; align-items: stretch; }
+.login-grid .card + .card { margin-top: 0; }
+.how { background: linear-gradient(160deg, #2a0f45 0%, var(--panel) 70%); }
+.how-steps { list-style: none; margin: 4px 0 16px; padding: 0; display: grid; gap: 14px; }
+.how-steps li { display: flex; gap: 12px; align-items: flex-start; line-height: 1.5; }
+.how-steps .num { flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 800; display: grid; place-items: center; font-size: 14px; }
+.how-link { font-weight: 700; text-decoration: none; }
+.how-link:hover { text-decoration: underline; }
+@media (max-width: 760px) { .login-grid { grid-template-columns: minmax(0, 1fr); } }
+
 .notice { text-align: center; margin: 18px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
 .notice b { color: var(--text); font-weight: 600; }
 @media (max-width: 640px) {
