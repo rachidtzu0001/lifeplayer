@@ -299,6 +299,18 @@ function playlistLabel(p) {
   } catch { return p.type === "xtream" ? "Xtream" : "M3U"; }
 }
 
+// Playlist chargée sur la télé, et celle envoyée depuis le site si la télé ne l'a pas encore prise.
+function playlistCell(d) {
+  const same = (a, b) => a && b && JSON.stringify(a) === JSON.stringify(b);
+  const sentAt = d.playlist_at ? new Date(d.playlist_at) : null;
+  const tvAt = d.tv_playlist_at ? new Date(d.tv_playlist_at) : null;
+  const waiting = d.playlist && !same(d.playlist, d.tv_playlist) && (!tvAt || sentAt > tvAt);
+  if (!d.tv_playlist && !d.playlist) return playlistLabel(null);
+  let html = d.tv_playlist ? playlistLabel(d.tv_playlist) : '<span style="color:var(--muted)">aucune sur la télé</span>';
+  if (waiting) html += `<div style="color:var(--accent);font-size:12px">⏳ envoyée : ${playlistLabel(d.playlist)}</div>`;
+  return html;
+}
+
 function renderDevices() {
   const q = $("search").value.trim().toLowerCase();
   const f = $("filter").value;
@@ -314,7 +326,7 @@ function renderDevices() {
       <td><span class="badge b-${st}">${STATUS[st]}</span></td>
       <td>${exp}</td>
       <td title="${esc(d.app_version || "")}">${fmtAgo(d.last_seen)}</td>
-      <td>${playlistLabel(d.playlist)}</td>
+      <td>${playlistCell(d)}</td>
       <td class="admin-only ${me.role === "admin" ? "" : "hidden"}">${esc(owner)}</td>
       <td><div class="actions">
         <button class="small primary" data-act="year">+1 an</button>
@@ -394,7 +406,7 @@ function setPlType(t) {
 document.querySelectorAll("#plSeg button").forEach((b) => b.addEventListener("click", () => setPlType(b.dataset.type)));
 function openPlaylist(d) {
   plDevice = d;
-  const p = d.playlist || {};
+  const p = d.tv_playlist || d.playlist || {};
   $("plMac").textContent = d.mac;
   setPlType(p.type || "m3u");
   $("plUrl").value = p.url || ""; $("plEpg").value = p.epg || "";
